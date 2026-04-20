@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0A0A14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="flow" />
+  <meta name="description" content="Controle financeiro pessoal inteligente" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <title>flow — finanças</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    :root {
+      --brand: #7B4DFF;
+      --brand-dim: rgba(123,77,255,0.15);
+      --brand-border: rgba(123,77,255,0.32);
+      --green: #00D68F;
+      --green-dim: rgba(0,214,143,0.13);
+      --amber: #FFB547;
+      --amber-dim: rgba(255,181,71,0.13);
+      --red: #FF5C5C;
+      --red-dim: rgba(255,92,92,0.13);
+      --bg: #0A0A14;
+      --surface: #12121F;
+      --surface2: #1A1A2E;
+      --surface3: #222238;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.11);
+      --text1: #F0EEFF;
+      --text2: #8884A8;
+      --text3: #4D4A6B;
+      --font: 'DM Sans', system-ui, sans-serif;
+      --mono: 'DM Mono', monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text1); font-family: var(--font); overflow: hidden; }
+
+    #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; overflow: hidden; }
+
+    .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: calc(76px + var(--safe-bottom)); }
+    .screen::-webkit-scrollbar { display: none; }
+
+    /* PAGE HEADER */
+    .page-header { padding: calc(var(--safe-top) + 14px) 20px 16px; background: rgba(10,10,20,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); }
+    .header-row { display: flex; justify-content: space-between; align-items: center; }
+    .app-logo { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--brand); letter-spacing: -0.5px; }
+    .app-logo span { color: var(--text3); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-dim); border: 1px solid var(--brand-border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: var(--brand); }
+
+    /* BALANCE HERO */
+    .balance-hero { margin: 16px 16px 12px; background: var(--surface); border: 1px solid var(--border2); border-radius: 22px; padding: 20px; position: relative; overflow: hidden; }
+    .balance-hero::after { content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(123,77,255,0.12) 0%, transparent 70%); pointer-events: none; }
+    .bal-label { font-size: 11px; color: var(--text2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 5px; }
+    .bal-amount { font-family: var(--mono); font-size: 40px; font-weight: 300; color: var(--text1); letter-spacing: -2.5px; line-height: 1; margin-bottom: 4px; }
+    .bal-period { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+    .daily-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-dim); border: 1px solid var(--brand-border); border-radius: 40px; padding: 8px 14px; }
+    .daily-chip-label { font-size: 12px; color: #C4B5FD; }
+    .daily-chip-value { font-family: var(--mono); font-size: 14px; font-weight: 500; color: #E9D5FF; }
+    .risk-box { margin-top: 14px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5; }
+    .risk-ok { background: var(--green-dim); color: #6EE7B7; }
+    .risk-warn { background: var(--amber-dim); color: #FDE68A; }
+    .risk-danger { background: var(--red-dim); color: #FCA5A5; }
+    .risk-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* STATS ROW */
+    .stats-row { display: flex; gap: 8px; margin: 0 16px 12px; }
+    .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat-label { font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+    .stat-value { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+
+    /* PROGRESS */
+    .section { margin: 0 16px 14px; }
+    .section-title { font-size: 11px; color: var(--text3); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 9px; }
+    .prog-wrap { background: var(--surface2); border-radius: 6px; height: 5px; overflow: hidden; margin-bottom: 6px; }
+    .prog-fill { height: 100%; border-radius: 6px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+    .prog-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); }
+
+    /* TX LIST */
+    .tx-list { margin: 0 16px; display: flex; flex-direction: column; gap: 4px; }
+    .tx-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); cursor: pointer; transition: background 0.12s; user-select: none; }
+    .tx-item:active { background: var(--surface2); }
+    .tx-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-name { font-size: 14px; font-weight: 500; color: var(--text1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .tx-val { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--red); flex-shrink: 0; }
+
+    /* NAV */
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; align-items: center; justify-content: space-around; padding: 8px 4px calc(8px + var(--safe-bottom)); background: rgba(10,10,20,0.94); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-top: 1px solid var(--border); z-index: 100; }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 18px; border-radius: 10px; border: none; background: none; cursor: pointer; transition: background 0.12s; }
+    .nav-btn:active { background: var(--surface2); }
+    .nav-icon { font-size: 21px; line-height: 1; }
+    .nav-label { font-size: 10px; color: var(--text3); }
+    .nav-btn.active .nav-label { color: var(--brand); }
+
+    /* FAB */
+    .fab { position: fixed; bottom: calc(66px + var(--safe-bottom)); right: calc(50% - 210px); width: 54px; height: 54px; border-radius: 50%; background: var(--brand); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; box-shadow: 0 4px 24px rgba(123,77,255,0.5); transition: transform 0.12s, box-shadow 0.12s; z-index: 99; }
+    .fab:active { transform: scale(0.92); }
+    .fab-plus { color: white; font-size: 28px; font-weight: 300; line-height: 1; }
+
+    /* ADD SCREEN */
+    .add-header { padding: calc(var(--safe-top) + 14px) 20px 14px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+    .back-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: var(--text2); flex-shrink: 0; }
+    .amount-display-wrap { padding: 24px 20px 16px; text-align: center; }
+    .amount-hint { font-size: 12px; color: var(--text3); margin-bottom: 10px; }
+    .amount-big { font-family: var(--mono); font-size: 50px; font-weight: 300; color: var(--text2); letter-spacing: -3px; line-height: 1; transition: color 0.2s; }
+    .amount-big.has-val { color: var(--brand); }
+    .cats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 14px; }
+    .cat-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .cat-btn.sel { border-color: var(--brand); background: var(--brand-dim); }
+    .cat-emoji { font-size: 22px; }
+    .cat-name { font-size: 11px; color: var(--text2); }
+    .cat-btn.sel .cat-name { color: #C4B5FD; }
+    .desc-input { width: calc(100% - 32px); margin: 0 16px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; font-family: var(--font); font-size: 14px; color: var(--text1); outline: none; }
+    .desc-input::placeholder { color: var(--text3); }
+    .desc-input:focus { border-color: var(--brand-border); }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 14px; }
+    .num-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 18px; font-family: var(--mono); font-size: 20px; color: var(--text1); cursor: pointer; transition: background 0.1s; }
+    .num-btn:active { background: var(--surface3); }
+    .num-del { color: var(--red); }
+    .confirm-btn { width: calc(100% - 32px); margin: 0 16px; padding: 16px; border-radius: 16px; background: var(--brand); border: none; color: white; font-family: var(--font); font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.12s; }
+    .confirm-btn:active { transform: scale(0.98); }
+    .confirm-btn:disabled { opacity: 0.3; }
+
+    /* PERIODS */
+    .period-card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px; }
+    .period-card.act { border-color: var(--brand-border); }
+    .period-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .period-name { font-size: 14px; font-weight: 500; color: var(--text1); }
+    .period-dates { font-size: 11px; color: var(--text2); margin-top: 3px; }
+    .badge { font-size: 10px; padding: 4px 10px; border-radius: 20px; font-weight: 500; flex-shrink: 0; }
+    .badge-act { background: var(--green-dim); color: var(--green); }
+    .badge-next { background: rgba(255,255,255,0.05); color: var(--text2); }
+    .period-amount { font-family: var(--mono); font-size: 28px; font-weight: 300; color: var(--text1); margin-bottom: 3px; }
+    .period-sub { font-size: 11px; color: var(--text2); margin-bottom: 14px; }
+    .trio { display: flex; gap: 8px; }
+    .trio-item { flex: 1; background: var(--surface2); border-radius: 10px; padding: 10px; text-align: center; }
+    .trio-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+    .trio-val { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+    .fixas-card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .fixa-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s; }
+    .fixa-row:last-child { border-bottom: none; }
+    .fixa-row:active { background: var(--surface2); }
+    .fixa-name { font-size: 13px; color: var(--text1); }
+    .fixa-val { font-family: var(--mono); font-size: 13px; }
+    .f-ok { color: var(--green); }
+    .f-pend { color: var(--amber); }
+
+    /* INSIGHTS */
+    .insight-card { margin: 0 16px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+    .ins-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .ins-name { font-size: 14px; font-weight: 500; color: var(--text1); }
+    .ins-delta { font-size: 12px; font-weight: 500; }
+    .ins-bar-wrap { background: var(--surface2); border-radius: 4px; height: 4px; overflow: hidden; margin-bottom: 8px; }
+    .ins-bar-fill { height: 100%; border-radius: 4px; }
+    .ins-detail { font-size: 12px; color: var(--text2); }
+    .sug-card { margin: 0 16px 16px; background: var(--brand-dim); border: 1px solid var(--brand-border); border-radius: 16px; padding: 16px; }
+    .sug-title { font-size: 12px; color: #C4B5FD; margin-bottom: 8px; }
+    .sug-text { font-size: 13px; color: #DDD6FE; line-height: 1.65; }
+
+    /* ONBOARD */
+    .onboard { position: fixed; inset: 0; background: var(--bg); z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px); text-align: center; }
+    .ob-logo { font-family: var(--mono); font-size: 52px; color: var(--brand); margin-bottom: 6px; letter-spacing: -2px; }
+    .ob-sub { font-size: 14px; color: var(--text2); margin-bottom: 40px; }
+    .ob-form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+    .form-group { text-align: left; }
+    .form-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: block; letter-spacing: 0.07em; text-transform: uppercase; }
+    .form-input { width: 100%; background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 14px; font-family: var(--font); font-size: 15px; color: var(--text1); outline: none; }
+    .form-input:focus { border-color: var(--brand-border); }
+    .start-btn { width: 100%; padding: 16px; border-radius: 14px; background: var(--brand); border: none; color: white; font-family: var(--font); font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 8px; transition: opacity 0.15s; }
+
+    /* INSTALL BANNER */
+    .install-banner { position: fixed; bottom: calc(78px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 398px; background: var(--surface); border: 1px solid var(--brand-border); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; z-index: 98; animation: slideUp 0.4s ease; }
+    @keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity:0; } to { transform: translateX(-50%) translateY(0); opacity:1; } }
+    .install-text { flex: 1; font-size: 13px; color: var(--text1); line-height: 1.4; }
+    .install-text small { display: block; font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .install-btn { padding: 9px 16px; border-radius: 10px; background: var(--brand); border: none; color: white; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .install-x { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); border: none; color: var(--text2); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* TOAST */
+    .toast { position: fixed; top: calc(var(--safe-top) + 16px); left: 50%; transform: translateX(-50%); background: var(--surface2); border: 1px solid var(--border2); border-radius: 40px; padding: 10px 20px; font-size: 13px; color: var(--text1); z-index: 300; animation: toastIn 0.3s ease; white-space: nowrap; pointer-events: none; }
+    @keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(-12px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+    .hidden { display: none !important; }
+    .fade-in { animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+    .empty-state { text-align: center; padding: 40px 0; color: var(--text3); font-size: 14px; line-height: 2; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="onboard" id="onboard">
+  <div class="ob-logo">flow</div>
+  <div class="ob-sub">seu dinheiro, sem complicação</div>
+  <div class="ob-form">
+    <div class="form-group">
+      <label class="form-label">Seu nome</label>
+      <input class="form-input" id="ob-name" placeholder="Como quer ser chamado?" maxlength="20" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Renda mensal (R$)</label>
+      <input class="form-input" id="ob-income" type="number" placeholder="2790" inputmode="numeric" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Dia do 1º pagamento (mês)</label>
+      <input class="form-input" id="ob-day1" type="number" placeholder="15" min="1" max="31" inputmode="numeric" />
+    </div>
+    <button class="start-btn" onclick="startApp()">Começar →</button>
+  </div>
+</div>
+
+<div class="install-banner hidden" id="install-banner">
+  <div style="font-size:26px;line-height:1;">📲</div>
+  <div class="install-text">Instalar flow <small>Abrir direto da tela inicial</small></div>
+  <button class="install-btn" id="pwa-install-btn">Instalar</button>
+  <button class="install-x" onclick="dismissInstall()">×</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG & STATE
+// ══════════════════════════════════════════
+const DB = 'flow_v2';
+const CATS = [
+  { id:'food',      emoji:'🍔', name:'Comida',      color:'#FF8C42', budget:350 },
+  { id:'transport', emoji:'🚌', name:'Transporte',   color:'#5E9EFF', budget:200 },
+  { id:'leisure',   emoji:'🎮', name:'Lazer',        color:'#A78BFA', budget:280 },
+  { id:'market',    emoji:'🛒', name:'Mercado',      color:'#34D399', budget:300 },
+  { id:'health',    emoji:'💊', name:'Saúde',        color:'#F87171', budget:150 },
+  { id:'other',     emoji:'◦',  name:'Outro',        color:'#8884A8', budget:100 },
+];
+
+function defaultState() {
+  return {
+    setup: false,
+    user: { name:'Você', income:2790, day1:15 },
+    transactions: [],
+    fixas: [
+      { id:1, name:'Condomínio', amount:285, paid:false },
+      { id:2, name:'Academia',   amount:119, paid:false },
+      { id:3, name:'Assinaturas', amount:65, paid:false },
+    ],
+    screen: 'dashboard',
+  };
+}
+
+let S = (() => { try { const r = localStorage.getItem(DB); return r ? JSON.parse(r) : defaultState(); } catch(e) { return defaultState(); } })();
+const save = () => { try { localStorage.setItem(DB, JSON.stringify(S)); } catch(e) {} };
+
+// ══════════════════════════════════════════
+// FINANCE LOGIC
+// ══════════════════════════════════════════
+function getPeriod() {
+  const now = new Date();
+  const d = now.getDate(), m = now.getMonth(), y = now.getFullYear();
+  const d1 = S.user.day1 || 15;
+  const income = S.user.income || 2790;
+  let pStart, pEnd, salary;
+  if (d >= d1) { pStart = new Date(y, m, d1); pEnd = new Date(y, m+1, d1-1); salary = income * 0.6; }
+  else          { pStart = new Date(y, m-1, d1); pEnd = new Date(y, m, d1-1); salary = income * 0.4; }
+  const MS = 86400000;
+  const totalDays = Math.max(1, Math.round((pEnd - pStart)/MS) + 1);
+  const elapsed   = Math.max(0, Math.round((now - pStart)/MS));
+  const remaining = Math.max(0, totalDays - elapsed);
+  const progress  = Math.min(100, Math.round((elapsed/totalDays)*100));
+  const fixasTotal = S.fixas.reduce((s,f)=>s+f.amount, 0);
+  const spendable = salary - fixasTotal;
+  const spent = S.transactions.filter(t => { const td = new Date(t.date); return td >= pStart && td <= pEnd; }).reduce((s,t)=>s+t.amount, 0);
+  const balance = Math.max(0, spendable - spent);
+  const dailyIdeal = spendable / totalDays;
+  const dailyReal  = elapsed > 0 ? spent / elapsed : 0;
+  let risk = 'ok';
+  if (dailyReal > dailyIdeal*1.3) risk = 'danger';
+  else if (dailyReal > dailyIdeal*1.1) risk = 'warn';
+  return { salary, spendable, spent, balance, totalDays, elapsed, remaining, progress, dailyIdeal, dailyReal, risk, pStart, pEnd, fixasTotal, income };
+}
+
+function catOf(id) { return CATS.find(c=>c.id===id)||CATS[5]; }
+function R(n) { return Math.round(n); }
+function fmt(n) { return 'R$\u00A0' + R(n).toLocaleString('pt-BR'); }
+function fmtDate(iso) {
+  const d = new Date(iso), now = new Date();
+  const diff = Math.floor((now-d)/86400000);
+  if (diff===0) return 'hoje '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  if (diff===1) return 'ontem';
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+}
+function fmtD(d) { return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}); }
+
+// ══════════════════════════════════════════
+// RENDER ENGINE
+// ══════════════════════════════════════════
+const APP = document.getElementById('app');
+let addCents=0, addCat='food', addDesc='';
+
+function render() {
+  if (!S.setup) return;
+  const nav = buildNav();
+  const fab = S.screen!=='add' ? `<button class="fab" onclick="go('add')" aria-label="Adicionar gasto"><span class="fab-plus">+</span></button>` : '';
+  const content = {dashboard:rDash, periods:rPeriods, add:rAdd, insights:rInsights}[S.screen]?.() || rDash();
+  APP.innerHTML = nav + fab + content;
+}
+
+function buildNav() {
+  const tabs=[{id:'dashboard',ic:'◉',lb:'início'},{id:'periods',ic:'◫',lb:'períodos'},{id:'add',ic:'⊕',lb:'lançar'},{id:'insights',ic:'◈',lb:'insights'}];
+  return `<nav class="nav">${tabs.map(t=>`<button class="nav-btn ${S.screen===t.id?'active':''}" onclick="go('${t.id}')"><span class="nav-icon">${t.ic}</span><span class="nav-label">${t.lb}</span></button>`).join('')}</nav>`;
+}
+
+function rDash() {
+  const p = getPeriod();
+  const txs = [...S.transactions].reverse().slice(0,10);
+  const riskLabel = {ok:'✓ Ritmo de gastos ideal',warn:'⚠ Levemente acima do ideal',danger:'↑ Gastando acima do normal'};
+  const riskCls = {ok:'risk-ok',warn:'risk-warn',danger:'risk-danger'};
+  const riskClr = {ok:'var(--green)',warn:'var(--amber)',danger:'var(--red)'};
+  const progClr = p.progress>88?'var(--red)':p.progress>68?'var(--amber)':'var(--brand)';
+  const n = S.user.name||'Você';
+  return `
+  <div class="screen fade-in">
+    <div class="page-header">
+      <div class="header-row">
+        <span class="app-logo">flow<span>.</span></span>
+        <div class="avatar">${n.slice(0,2).toUpperCase()}</div>
+      </div>
+    </div>
+    <div class="balance-hero">
+      <div class="bal-label">saldo disponível</div>
+      <div class="bal-amount">${fmt(p.balance)}</div>
+      <div class="bal-period">Período: ${fmtD(p.pStart)} → ${fmtD(p.pEnd)}</div>
+      <div class="daily-chip">
+        <span class="daily-chip-label">pode gastar hoje</span>
+        <span class="daily-chip-value">${fmt(p.remaining>0?p.balance/p.remaining:0)}</span>
+        <span class="daily-chip-label">/ dia</span>
+      </div>
+      <div class="risk-box ${riskCls[p.risk]}">
+        <div class="risk-dot" style="background:${riskClr[p.risk]};"></div>
+        ${riskLabel[p.risk]}
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Gasto período</div><div class="stat-value" style="color:var(--amber)">${fmt(p.spent)}</div></div>
+      <div class="stat-card"><div class="stat-label">Fixas</div><div class="stat-value" style="color:var(--green)">${fmt(p.fixasTotal)}</div></div>
+      <div class="stat-card"><div class="stat-label">Dias rest.</div><div class="stat-value">${p.remaining}</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">progresso do período</div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${p.progress}%;background:${progClr};"></div></div>
+      <div class="prog-labels"><span>${fmtD(p.pStart)}</span><span>${p.progress}%</span><span>${fmtD(p.pEnd)}</span></div>
+    </div>
+    <div class="section"><div class="section-title">transações</div></div>
+    ${txs.length===0 ? `<div class="empty-state">Sem lançamentos ainda.<br>Toque em + para registrar um gasto.</div>` :
+    `<div class="tx-list">${txs.map(t=>{const c=catOf(t.cat);return`<div class="tx-item" onclick="delTx('${t.id}')"><div class="tx-icon" style="background:${c.color}20">${c.emoji}</div><div class="tx-info"><div class="tx-name">${t.desc||c.name}</div><div class="tx-meta">${c.name} · ${fmtDate(t.date)}</div></div><div class="tx-val">-${fmt(t.amount)}</div></div>`;}).join('')}</div>`}
+    <div style="height:12px;"></div>
+  </div>`;
+}
+
+function rPeriods() {
+  const p = getPeriod();
+  const p2 = p.income * 0.4;
+  const barW = Math.min(100, R((p.spent/Math.max(p.spendable,1))*100));
+  const barClr = barW>85?'var(--red)':barW>65?'var(--amber)':'var(--brand)';
+  return `
+  <div class="screen fade-in">
+    <div class="page-header">
+      <div class="header-row"><span class="app-logo">flow<span>.</span></span><span style="font-size:12px;color:var(--text2);">ciclos</span></div>
+    </div>
+    <div style="height:12px;"></div>
+    <div class="period-card act">
+      <div class="period-top">
+        <div><div class="period-name">Período atual</div><div class="period-dates">${fmtD(p.pStart)} → ${fmtD(p.pEnd)} · ${p.totalDays} dias</div></div>
+        <span class="badge badge-act">ativo</span>
+      </div>
+      <div class="period-amount">${fmt(p.spendable)}</div>
+      <div class="period-sub">livre após fixas · ${fmt(p.salary)} recebido (${p.salary===p.income*0.6?'60':'40'}%)</div>
+      <div class="prog-wrap" style="margin-bottom:8px;"><div class="prog-fill" style="width:${barW}%;background:${barClr};"></div></div>
+      <div class="prog-labels" style="margin-bottom:14px;"><span>${fmt(p.spent)} gasto</span><span>${fmt(p.balance)} livre</span></div>
+      <div class="trio">
+        <div class="trio-item"><div class="trio-label">ideal/dia</div><div class="trio-val" style="color:var(--green)">${fmt(p.dailyIdeal)}</div></div>
+        <div class="trio-item"><div class="trio-label">real/dia</div><div class="trio-val" style="color:${p.dailyReal>p.dailyIdeal*1.1?'var(--amber)':'var(--text1)'}">${fmt(p.dailyReal)}</div></div>
+        <div class="trio-item"><div class="trio-label">restantes</div><div class="trio-val">${p.remaining}d</div></div>
+      </div>
+    </div>
+    <div class="period-card" style="opacity:0.55;">
+      <div class="period-top">
+        <div><div class="period-name">Próximo período</div><div class="period-dates">Aguardando pagamento</div></div>
+        <span class="badge badge-next">próximo</span>
+      </div>
+      <div class="period-amount">${fmt(p2)}</div>
+      <div class="period-sub">40% da renda · previsão automática</div>
+      <div style="background:var(--surface2);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px;">
+        <span>⚡</span><span style="font-size:12px;color:var(--text2);">Distribuição automática ao receber</span>
+      </div>
+    </div>
+    <div class="fixas-card">
+      <div style="padding:13px 16px;border-bottom:1px solid var(--border);"><div class="section-title" style="margin:0;">despesas fixas · toque para marcar paga</div></div>
+      ${S.fixas.map(f=>`<div class="fixa-row" onclick="toggleFixa(${f.id})"><span class="fixa-name">${f.name}</span><span class="fixa-val ${f.paid?'f-ok':'f-pend'}">${f.paid?'✓ paga':'⏳ pendente'} · ${fmt(f.amount)}</span></div>`).join('')}
+      <div class="fixa-row" style="cursor:default;"><span style="font-size:12px;color:var(--text2);">Total fixas</span><span class="fixa-val" style="color:var(--text1);">${fmt(p.fixasTotal)}</span></div>
+    </div>
+    <div style="height:12px;"></div>
+  </div>`;
+}
+
+function rAdd() {
+  return `
+  <div class="screen fade-in" style="padding-bottom:24px;">
+    <div class="add-header">
+      <div class="back-btn" onclick="go('dashboard')">←</div>
+      <span style="font-size:16px;font-weight:500;color:var(--text1);">novo gasto</span>
+    </div>
+    <div class="amount-display-wrap">
+      <div class="amount-hint">quanto gastou?</div>
+      <div class="amount-big ${addCents>0?'has-val':''}" id="adisp">${fmtC(addCents)}</div>
+    </div>
+    <div class="cats-grid">
+      ${CATS.map(c=>`<div class="cat-btn ${addCat===c.id?'sel':''}" onclick="pickCat('${c.id}')"><span class="cat-emoji">${c.emoji}</span><span class="cat-name">${c.name}</span></div>`).join('')}
+    </div>
+    <input class="desc-input" id="desc-inp" placeholder="Descrição (opcional)" value="${addDesc.replace(/"/g,'&quot;')}" oninput="addDesc=this.value" maxlength="40" />
+    <div class="numpad">
+      ${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k=>`<button class="num-btn ${k==='⌫'?'num-del':''}" onclick="numTap('${k}')">${k}</button>`).join('')}
+    </div>
+    <button class="confirm-btn" id="cfm-btn" onclick="confirmAdd()" ${addCents===0?'disabled':''}>Confirmar gasto</button>
+  </div>`;
+}
+
+function rInsights() {
+  const now = new Date(), ago = new Date(); ago.setDate(ago.getDate()-30);
+  const txs = S.transactions.filter(t=>new Date(t.date)>=ago);
+  const totals = {};
+  txs.forEach(t => { totals[t.cat]=(totals[t.cat]||0)+t.amount; });
+  const rows = CATS.map(c=>({...c, spent:totals[c.id]||0}));
+  const maxSpent = Math.max(...rows.map(r=>r.spent), 1);
+  const topOver = [...rows].filter(r=>r.spent>r.budget).sort((a,b)=>(b.spent-b.budget)-(a.spent-a.budget))[0];
+  const sug = topOver ? `Reduza ${fmt(topOver.spent-topOver.budget)} em ${topOver.name.toLowerCase()} para fechar o mês no verde.` : `Você está dentro do orçamento em todas as categorias. Continue assim! 🎉`;
+  return `
+  <div class="screen fade-in">
+    <div class="page-header">
+      <div class="header-row"><span class="app-logo">flow<span>.</span></span><span style="font-size:12px;color:var(--text2);">últimos 30 dias</span></div>
+    </div>
+    <div style="height:12px;"></div>
+    ${rows.filter(r=>r.spent>0).map(r=>{
+      const over=r.spent>r.budget;
+      const clr=over?'var(--red)':r.spent>r.budget*0.8?'var(--amber)':'var(--green)';
+      const bw=R((r.spent/maxSpent)*100);
+      const dt=over?`+${fmt(r.spent-r.budget)} acima`:`-${fmt(r.budget-r.spent)} abaixo`;
+      return `<div class="insight-card"><div class="ins-top"><span class="ins-name">${r.emoji} ${r.name}</span><span class="ins-delta" style="color:${clr}">${dt}</span></div><div class="ins-bar-wrap"><div class="ins-bar-fill" style="width:${bw}%;background:${clr};"></div></div><div class="ins-detail">${fmt(r.spent)} gasto · limite ${fmt(r.budget)}</div></div>`;
+    }).join('')||`<div class="empty-state">Nenhum gasto nos<br>últimos 30 dias.</div>`}
+    <div class="sug-card"><div class="sug-title">💡 sugestão do flow</div><div class="sug-text">${sug}</div></div>
+    <div style="margin:0 16px 16px;">
+      <button onclick="resetApp()" style="width:100%;padding:13px;border-radius:12px;background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:var(--font);font-size:13px;cursor:pointer;">Redefinir todos os dados</button>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════
+function go(screen) {
+  if (screen==='add') { addCents=0; addCat='food'; addDesc=''; }
+  S.screen=screen; save(); render();
+  document.querySelector('.screen')?.scrollTo(0,0);
+}
+
+function startApp() {
+  const n=(document.getElementById('ob-name').value||'').trim()||'Você';
+  const i=parseFloat(document.getElementById('ob-income').value)||2790;
+  const d=parseInt(document.getElementById('ob-day1').value)||15;
+  S.user={name:n,income:i,day1:d}; S.setup=true; S.screen='dashboard';
+  save();
+  document.getElementById('onboard').classList.add('hidden');
+  render();
+}
+
+function fmtC(c) { return 'R$ '+(c/100).toFixed(2).replace('.',','); }
+
+function numTap(k) {
+  if (k==='⌫') addCents=Math.floor(addCents/10);
+  else { const v=parseInt(String(addCents)+k); if(v<=9999900) addCents=v; }
+  const el=document.getElementById('adisp');
+  if (el) { el.textContent=fmtC(addCents); el.className='amount-big '+(addCents>0?'has-val':''); }
+  const btn=document.getElementById('cfm-btn');
+  if (btn) btn.disabled=addCents===0;
+}
+
+function pickCat(id) {
+  addCat=id;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('sel'));
+  [...document.querySelectorAll('.cat-btn')].find(b=>b.getAttribute('onclick')===`pickCat('${id}')`)?.classList.add('sel');
+}
+
+function confirmAdd() {
+  if (addCents===0) return;
+  const desc = document.getElementById('desc-inp')?.value || addDesc;
+  S.transactions.push({ id: Date.now().toString(36)+Math.random().toString(36).slice(2), amount:addCents/100, cat:addCat, desc:desc.trim(), date:new Date().toISOString() });
+  save(); toast('✓ Gasto registrado'); go('dashboard');
+}
+
+function delTx(id) {
+  if (!confirm('Remover este lançamento?')) return;
+  S.transactions=S.transactions.filter(t=>t.id!==id); save(); render();
+}
+
+function toggleFixa(id) {
+  const f=S.fixas.find(f=>f.id===id); if(f){f.paid=!f.paid; save(); render();}
+}
+
+function resetApp() {
+  if (!confirm('Apagar TODOS os dados? Irreversível.')) return;
+  localStorage.removeItem(DB); location.reload();
+}
+
+function toast(msg) {
+  document.querySelector('.toast')?.remove();
+  const el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el); setTimeout(()=>el.remove(), 2600);
+}
+
+// ══════════════════════════════════════════
+// PWA INSTALL
+// ══════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt=e;
+  if (!localStorage.getItem('pwa_dismissed')) {
+    setTimeout(()=>{ document.getElementById('install-banner')?.classList.remove('hidden'); }, 3500);
+  }
+});
+document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null; dismissInstall();
+});
+function dismissInstall() {
+  localStorage.setItem('pwa_dismissed','1');
+  document.getElementById('install-banner')?.classList.add('hidden');
+}
+
+// ══════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(r => console.log('[flow] SW registrado:', r.scope))
+      .catch(e => console.log('[flow] SW falhou:', e));
+  });
+}
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+if (S.setup) { document.getElementById('onboard').classList.add('hidden'); render(); }
+</script>
+</body>
+</html>
